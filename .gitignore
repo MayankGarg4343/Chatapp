@@ -1,0 +1,36 @@
+@'
+# .NET build output
+**/bin/
+**/obj/
+**/publish/
+
+# Deployment archives and packages
+*.tar.gz
+*.zip
+*.7z
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+appsettings.Local.json
+secrets.json
+
+# IDE and OS files
+.vs/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Terraform state and secrets
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+crash.log
+
+# Logs
+*.log
+'@ | Set-Content -Encoding utf8 C:\ChatApp\.gitignore
