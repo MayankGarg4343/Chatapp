@@ -15,7 +15,7 @@ public class UnitTest1
         var request = new TestMessageRequest(user, text);
 
         // Assert
-        Assert.Equal("WrongName", request.User);
+        Assert.Equal("Mayank", request.User);
         Assert.Equal("Hello ChatApp", request.Text);
     }
 
