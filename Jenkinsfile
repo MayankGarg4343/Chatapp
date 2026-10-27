@@ -32,75 +32,85 @@ pipeline {
             }
         }
 
+
         stage('Convert Test Results') {
             steps {
                 sh '''
-                    python3 - <<'PY'
-                    import xml.etree.ElementTree as ET
-                    from pathlib import Path
+set -eu
+python3 - <<'PY'
+import xml.etree.ElementTree as ET
+from pathlib import Path
+import sys
 
-                    trx_file = Path("TestResults/ChatAppTests.trx")
-                    junit_file = Path("TestResults/ChatAppTests.junit.xml")
+trx_file = Path("TestResults/ChatAppTests.trx")
+junit_file = Path("TestResults/ChatAppTests.junit.xml")
 
-                    if not trx_file.exists():
-                        raise SystemExit(f"TRX file not found: {trx_file}")
+if not trx_file.is_file():
+    sys.exit(f"ERROR: TRX report not found: {trx_file}")
 
-                    root = ET.parse(trx_file).getroot()
-                    ns = {"t": "http://microsoft.com/schemas/VisualStudio/TeamTest/2010"}
+ns = {"t": "http://microsoft.com/schemas/VisualStudio/TeamTest/2010"}
+root = ET.parse(trx_file).getroot()
 
-                    counters = root.find(".//t:Counters", ns)
-                    if counters is None:
-                        raise SystemExit("No test counters found in TRX report")
+counters = root.find("t:ResultSummary/t:Counters", ns)
+if counters is None:
+    sys.exit("ERROR: TRX report has no test counters")
 
-                    total = int(counters.get("total", "0"))
-                    failed = int(counters.get("failed", "0"))
-                    passed = int(counters.get("passed", "0"))
-                    skipped = int(counters.get("notExecuted", "0"))
+total = int(counters.get("total", "0"))
+passed = int(counters.get("passed", "0"))
+failed = int(counters.get("failed", "0"))
+skipped = int(counters.get("notExecuted", "0"))
 
-                    suite = ET.Element("testsuite", {
-                        "name": "ChatApp.Api.Tests",
-                        "tests": str(total),
-                        "failures": str(failed),
-                        "skipped": str(skipped),
-                        "errors": "0"
-                    })
+if total == 0:
+    sys.exit("ERROR: TRX report contains zero tests")
 
-                    results = root.findall(".//t:UnitTestResult", ns)
-                    definitions = {
-                        item.get("id"): item
-                        for item in root.findall(".//t:UnitTest", ns)
-                    }
+suite = ET.Element("testsuite", {
+    "name": "ChatApp.Api.Tests",
+    "tests": str(total),
+    "failures": str(failed),
+    "errors": "0",
+    "skipped": str(skipped),
+    "time": "0"
+})
 
-                    for result in results:
-                        test = ET.SubElement(suite, "testcase", {
-                            "classname": "ChatApp.Api.Tests",
-                            "name": result.get("testName", "Unknown test")
-                        })
+results = root.findall(".//t:Results/t:UnitTestResult", ns)
 
-                        outcome = result.get("outcome", "").lower()
-                        if outcome == "failed":
-                            failure = ET.SubElement(test, "failure", {
-                                "message": "Test failed"
-                            })
-                            output = result.find("t:Output/t:ErrorInfo/t:Message", ns)
-                            if output is not None and output.text:
-                                failure.text = output.text
-                        elif outcome in ("notexecuted", "pending"):
-                            ET.SubElement(test, "skipped")
+if len(results) != total:
+    sys.exit(
+        f"ERROR: TRX counters report {total} tests, "
+        f"but found {len(results)} individual results"
+    )
 
-                    ET.ElementTree(suite).write(
-                        junit_file, encoding="utf-8", xml_declaration=True
-                    )
+for result in results:
+    outcome = result.get("outcome", "Unknown")
+    case = ET.SubElement(suite, "testcase", {
+        "classname": result.get("testName", "ChatApp.Api.Tests").rsplit(".", 1)[0],
+        "name": result.get("testName", "UnknownTest"),
+        "time": "0"
+    })
 
-                    print(
-                        f"TRX converted: {passed} passed, "
-                        f"{failed} failed, {skipped} skipped, {total} total"
-                    )
-                    print(f"JUnit report created: {junit_file}")
-                    PY
+    if outcome == "Failed":
+        failure = ET.SubElement(case, "failure", {
+            "message": "Test failed"
+        })
+        details = result.find("t:Output/t:ErrorInfo/t:Message", ns)
+        failure.text = details.text if details is not None else "See TRX report for details"
+    elif outcome in ("NotExecuted", "Skipped"):
+        ET.SubElement(case, "skipped")
+
+ET.ElementTree(suite).write(
+    junit_file, encoding="utf-8", xml_declaration=True
+)
+
+print(
+    f"Converted {total} tests: {passed} passed, "
+    f"{failed} failed, {skipped} skipped"
+)
+print(f"JUnit XML written to: {junit_file}")
+PY
                 '''
             }
         }
+
 
         stage('Publish API') {
             steps {
