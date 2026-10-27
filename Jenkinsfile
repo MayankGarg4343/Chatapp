@@ -117,6 +117,25 @@ PY
                 sh 'dotnet publish ChatApp.Api/ChatApp.Api.csproj --configuration Release --no-restore --output publish/ChatApp.Api'
             }
         }
+
+
+        stage('Stage API on Backend') {
+            steps {
+                sshagent(credentials: ['chatapp-backend-ssh']) {
+                    sh '''
+                        set -eu
+
+                        ssh -o BatchMode=yes -o StrictHostKeyChecking=yes \
+                            azureuser@10.10.2.4 \
+                            'mkdir -p /home/azureuser/chatapp-staging/ChatApp.Api'
+
+                        rsync -a --delete \
+                            publish/ChatApp.Api/ \
+                            azureuser@10.10.2.4:/home/azureuser/chatapp-staging/ChatApp.Api/
+                    '''
+                }
+            }
+        }
     }
 
     post {
