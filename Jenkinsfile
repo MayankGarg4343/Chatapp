@@ -32,7 +32,6 @@ pipeline {
             }
         }
 
-
         stage('Convert Test Results') {
             steps {
                 sh '''
@@ -111,13 +110,11 @@ PY
             }
         }
 
-
         stage('Publish API') {
             steps {
                 sh 'dotnet publish ChatApp.Api/ChatApp.Api.csproj --configuration Release --no-restore --output publish/ChatApp.Api'
             }
         }
-
 
         stage('Stage API on Backend') {
             steps {
@@ -132,6 +129,136 @@ PY
                         rsync -a --delete \
                             publish/ChatApp.Api/ \
                             azureuser@10.10.2.4:/home/azureuser/chatapp-staging/ChatApp.Api/
+                    '''
+                }
+            }
+        }
+
+        stage('Deploy API') {
+            steps {
+                sshagent(credentials: ['chatapp-backend-ssh']) {
+                    sh '''
+                        set -eu
+
+                        ssh -o BatchMode=yes -o StrictHostKeyChecking=yes \
+                            azureuser@10.10.2.4 'bash -s' <<'REMOTE'
+set -eu
+umask 027
+
+STAGING="/home/azureuser/chatapp-staging/ChatApp.Api"
+RELEASES="/home/azureuser/chatapp-releases"
+CURRENT="/home/azureuser/chatapp-current"
+LOCK="/home/azureuser/.chatapp-deploy.lock"
+
+exec 9>"$LOCK"
+if ! flock -n 9; then
+    echo "ERROR: Another deployment is already running."
+    exit 1
+fi
+
+test -f "$STAGING/ChatApp.Api.dll"
+test -f "$STAGING/ChatApp.Api.runtimeconfig.json"
+test -f "$STAGING/ChatApp.Api.deps.json"
+test -d "$RELEASES"
+test -L "$CURRENT"
+
+PREVIOUS="$(readlink -f "$CURRENT")"
+case "$PREVIOUS" in
+    "$RELEASES"/*) ;;
+    *)
+        echo "ERROR: Current release is outside the releases directory."
+        exit 1
+        ;;
+esac
+
+test -f "$PREVIOUS/ChatApp.Api.dll"
+
+NEW_RELEASE="$RELEASES/release-$(date +%Y%m%d-%H%M%S)-$$"
+mkdir "$NEW_RELEASE"
+
+if ! rsync -a --delete "$STAGING/" "$NEW_RELEASE/"; then
+    echo "ERROR: Failed to prepare the new release."
+    exit 1
+fi
+
+test -f "$NEW_RELEASE/ChatApp.Api.dll"
+test -f "$NEW_RELEASE/ChatApp.Api.runtimeconfig.json"
+test -f "$NEW_RELEASE/ChatApp.Api.deps.json"
+
+if ! diff -qr "$STAGING" "$NEW_RELEASE"; then
+    echo "ERROR: New release verification failed."
+    exit 1
+fi
+
+echo "Prepared release: $NEW_RELEASE"
+echo "Previous release: $PREVIOUS"
+
+switch_release() {
+    target="$1"
+    temp_link="${CURRENT}.tmp.$$"
+
+    rm -f "$temp_link" || return 1
+    ln -s "$target" "$temp_link" || return 1
+
+    if ! mv -Tf "$temp_link" "$CURRENT"; then
+        rm -f "$temp_link"
+        return 1
+    fi
+
+    return 0
+}
+
+wait_for_api() {
+    for attempt in $(seq 1 30); do
+        if curl --fail --silent --show-error --max-time 2 \
+            http://127.0.0.1:8080/ >/dev/null; then
+            echo "API health check succeeded on attempt $attempt."
+            return 0
+        fi
+        sleep 1
+    done
+
+    echo "ERROR: API did not become healthy within 30 seconds."
+    return 1
+}
+
+rollback() {
+    echo "ERROR: Deployment verification failed; rolling back."
+
+    if ! switch_release "$PREVIOUS"; then
+        echo "CRITICAL: Could not switch back to the previous release."
+        return 1
+    fi
+
+    if sudo -n systemctl restart chatapp-api.service &&
+       sudo -n systemctl is-active --quiet chatapp-api.service &&
+       wait_for_api; then
+        echo "Rollback succeeded; previous release is healthy."
+    else
+        echo "CRITICAL: Rollback occurred, but recovery verification failed."
+        return 1
+    fi
+}
+
+if ! switch_release "$NEW_RELEASE"; then
+    echo "ERROR: Could not activate the new release."
+    exit 1
+fi
+
+if sudo -n systemctl restart chatapp-api.service &&
+   sudo -n systemctl is-active --quiet chatapp-api.service &&
+   wait_for_api; then
+    echo "Deployment succeeded: $NEW_RELEASE"
+    echo "Previous release retained: $PREVIOUS"
+else
+    if rollback; then
+        exit 1
+    else
+        echo "CRITICAL: Manual recovery may be required."
+        exit 2
+    fi
+fi
+REMOTE
                     '''
                 }
             }
