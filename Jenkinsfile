@@ -124,5 +124,10 @@ PY
             junit testResults: 'TestResults/ChatAppTests.junit.xml',
                   allowEmptyResults: true
         }
+
+        success {
+            archiveArtifacts artifacts: 'publish/ChatApp.Api/**',
+                             fingerprint: true
+        }
     }
 }
