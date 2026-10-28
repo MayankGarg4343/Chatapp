@@ -19,4 +19,8 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\ChatApp.Api\ChatApp.Api.csproj" />
+  </ItemGroup>
+
 </Project>
