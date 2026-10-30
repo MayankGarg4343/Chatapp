@@ -35,3 +35,20 @@ steps:
     testResultsFormat: 'VSTest'
     testResultsFiles: '$(Agent.TempDirectory)/TestResults/*.trx'
     failTaskOnFailedTests: true
+
+# Step 6: Inspect agent directories
+- script: |
+    echo "===== AGENT INFORMATION ====="
+    echo "Agent Name: $(Agent.Name)"
+    echo "Agent OS: $(Agent.OS)"
+    echo "Agent Build Directory: $(Agent.BuildDirectory)"
+    echo "Sources Directory: $(Build.SourcesDirectory)"
+    echo "Binaries Directory: $(Build.BinariesDirectory)"
+    echo "Artifact Staging Directory: $(Build.ArtifactStagingDirectory)"
+    echo "Temporary Directory: $(Agent.TempDirectory)"
+    echo "===== SOURCE FILES ====="
+    ls -la "$(Build.SourcesDirectory)"
+
+    echo "===== PROJECT FILES ====="
+    find "$(Build.SourcesDirectory)" -maxdepth 3 -type f
+  displayName: 'Inspect agent workspace'
