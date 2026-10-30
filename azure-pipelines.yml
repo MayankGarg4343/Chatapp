@@ -1,7 +1,4 @@
-# Starter pipeline
-# Start with a minimal pipeline that you can customize to build and deploy your code.
-# Add steps that build, run tests, deploy, and more:
-# https://aka.ms/yaml
+# Day 2 - .NET 10 CI Pipeline
 
 trigger:
 - azure-pipelines-learning
@@ -10,10 +7,31 @@ pool:
   vmImage: ubuntu-latest
 
 steps:
-- script: echo Hello, world!
-  displayName: 'Run a one-line script'
 
-- script: |
-    echo Add other tasks to build, test, and deploy your project.
-    echo See https://aka.ms/yaml
-  displayName: 'Run a multi-line script'
+# Step 1: Select .NET 10 SDK
+- task: UseDotNet@2
+  displayName: 'Install .NET 10 SDK'
+  inputs:
+    packageType: 'sdk'
+    version: '10.x'
+
+# Step 2: Restore NuGet dependencies
+- script: dotnet restore ChatApp.slnx
+  displayName: 'Restore NuGet packages'
+
+# Step 3: Build the solution
+- script: dotnet build ChatApp.slnx --configuration Release --no-restore
+  displayName: 'Build solution'
+
+# Step 4: Run integration tests
+- script: dotnet test ChatApp.Api.Tests/ChatApp.Api.Tests.csproj --configuration Release --no-build --logger trx --results-directory "$(Agent.TempDirectory)/TestResults"
+  displayName: 'Run integration tests'
+
+# Step 5: Publish test results
+- task: PublishTestResults@2
+  displayName: 'Publish test results'
+  condition: succeededOrFailed()
+  inputs:
+    testResultsFormat: 'VSTest'
+    testResultsFiles: '$(Agent.TempDirectory)/TestResults/*.trx'
+    failTaskOnFailedTests: true
