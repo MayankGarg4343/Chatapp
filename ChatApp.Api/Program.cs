@@ -165,7 +165,9 @@ app.MapGet("/health/database", async (IConfiguration configuration) =>
     }
 });
 
+
 app.Run();
+public partial class Program { }
 
 record ChatMessage(long Id, string User, string Text);
 
