@@ -1,0 +1,41 @@
+
+trigger:
+  branches:
+    include:
+      - azure-pipelines-learning
+
+pool:
+  name: ChatApp-Linux-Pool
+
+steps:
+  - bash: |
+      echo "===== AZURE AGENT SMOKE TEST ====="
+      echo "Hostname:"
+      hostname
+
+      echo "Linux user:"
+      whoami
+
+      echo "Working directory:"
+      pwd
+
+      echo "Agent name: $AGENT_NAME"
+      echo "Agent version: $AGENT_VERSION"
+
+      echo "===== SYSTEM RESOURCES ====="
+      nproc
+      free -h
+      df -h /
+
+      echo "===== DOTNET AVAILABILITY ====="
+      if command -v dotnet >/dev/null 2>&1; then
+        dotnet --info
+      else
+        echo ".NET SDK is not installed yet."
+      fi
+
+      echo "===== TEST COMPLETED ====="
+    displayName: 'Verify self-hosted Linux agent'
+    env:
+      AGENT_NAME: $(Agent.Name)
+      AGENT_VERSION: $(Agent.Version)
