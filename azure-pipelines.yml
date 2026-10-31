@@ -4,7 +4,7 @@ trigger:
 - azure-pipelines-learning
 
 pool:
-  vmImage: ubuntu-latest
+  name: ChatApp-Linux-Pool
 
 steps:
 
