@@ -43,6 +43,21 @@ steps:
       -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover
   displayName: 'Run integration tests with coverage'
 
+
+- script: |
+    python3 - <<'PY'
+    import json
+    import os
+
+    params = json.loads(os.environ["SONARQUBE_SCANNER_PARAMS"])
+    params.pop("sonar.branch.name", None)
+
+    value = json.dumps(params, separators=(",", ":"))
+    print("##vso[task.setvariable variable=SONARQUBE_SCANNER_PARAMS]" + value)
+    print("Removed branch parameter; retained other scanner settings.")
+    PY
+  displayName: 'Remove unsupported SonarQube branch parameter'
+  
 # Run SonarQube code analysis
 - task: SonarQubeAnalyze@8
   displayName: 'Run SonarQube Analysis'
