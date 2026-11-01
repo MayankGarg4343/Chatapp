@@ -29,7 +29,7 @@ steps:
       --configuration Release \
       --no-build \
       --logger trx \
-      --results-directory "$(Agent.TempDirectory)/TestResults" \
+      --results-directory "$(Build.SourcesDirectory)/TestResults" \
       --collect:"XPlat Code Coverage" \
       -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover
   displayName: 'Run integration tests with coverage'
@@ -51,6 +51,23 @@ steps:
     testResultsFormat: 'VSTest'
     testResultsFiles: '$(Agent.TempDirectory)/TestResults/*.trx'
     failTaskOnFailedTests: true
+
+
+- script: |
+    set -eu
+
+    RESULTS_DIR="/home/azpagent/pipeline-results/ChatApp/$(Build.BuildId)"
+
+    mkdir -p "$RESULTS_DIR"
+
+    find "$(Build.SourcesDirectory)/TestResults" \
+      -type f \( -name "*.trx" -o -name "coverage.opencover.xml" \) \
+      -exec cp --parents {} "$RESULTS_DIR/" \;
+
+    echo "Preserved pipeline results:"
+    find "$RESULTS_DIR" -type f -printf '%p (%s bytes)\n'
+  displayName: 'Preserve test and coverage results on VM'
+
 
 # Step 6: Inspect agent directories
 - script: |
