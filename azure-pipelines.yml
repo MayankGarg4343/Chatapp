@@ -15,16 +15,26 @@ steps:
     packageType: 'sdk'
     version: '10.x'
 
-# Step 2: Restore NuGet dependencies
+# Step 2: Prepare SonarQube analysis
+- task: SonarQubePrepare@8
+  displayName: 'Prepare SonarQube Analysis'
+  inputs:
+    SonarQube: 'SonarQube-ChatApp-Azure'
+    scannerMode: 'dotnet'
+    projectKey: 'ChatApp'
+    extraProperties: |
+      sonar.cs.opencover.reportsPaths=$(Build.SourcesDirectory)/TestResults/**/coverage.opencover.xml
+
+# Step 3: Restore NuGet dependencies
 - script: dotnet restore ChatApp.slnx
   displayName: 'Restore NuGet packages'
 
-# Step 3: Build the solution
+# Step 4: Build the solution
 - script: dotnet build ChatApp.slnx --configuration Release --no-restore
   displayName: 'Build solution'
 
 
-# Step 4: Run integration tests with coverage
+# Step 5: Run integration tests with coverage
 - script: |
     dotnet test ChatApp.Api.Tests/ChatApp.Api.Tests.csproj \
       --configuration Release \
@@ -35,7 +45,7 @@ steps:
       -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover
   displayName: 'Run integration tests with coverage'
 
-# Step 5: Publish code coverage
+# Step 6: Publish code coverage
 - task: PublishCodeCoverageResults@2
   displayName: 'Publish code coverage'
   inputs:
@@ -43,7 +53,7 @@ steps:
     pathToSources: '$(Build.SourcesDirectory)'
     failIfCoverageEmpty: true
 
-# Step 6: Publish test results
+# Step 7: Publish test results
 - task: PublishTestResults@2
   displayName: 'Publish test results'
   condition: succeededOrFailed()
@@ -52,7 +62,7 @@ steps:
     testResultsFiles: '$(Build.SourcesDirectory)/TestResults/*.trx'
     failTaskOnFailedTests: true
 
-# Step 7: Preserve results on the VM
+# Step 8: Preserve results on the VM
 - script: |
     set -eu
 
@@ -71,7 +81,7 @@ steps:
   displayName: 'Preserve test and coverage results on VM'
   condition: succeededOrFailed()
 
-# Step 8: Publish downloadable pipeline artifact
+# Step 9: Publish downloadable pipeline artifact
 - task: PublishPipelineArtifact@1
   displayName: 'Publish test and coverage files'
   condition: succeededOrFailed()
