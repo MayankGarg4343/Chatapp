@@ -33,7 +33,6 @@ steps:
       --collect:"XPlat Code Coverage" \
       -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover
   displayName: 'Run integration tests with coverage'
-'
 
 # Step 5: Publish test results
 - task: PublishTestResults@2
