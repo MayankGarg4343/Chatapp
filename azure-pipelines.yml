@@ -23,6 +23,31 @@ steps:
     extraProperties: |
       sonar.cs.opencover.reportsPaths=$(Build.SourcesDirectory)/TestResults/**/coverage.opencover.xml
 
+# Remove unsupported branch property for Community Build
+- script: |
+    set -e
+
+    CONFIG="$(Pipeline.Workspace)/.sonarqube/out/sonar-project.properties"
+
+    if [ ! -f "$CONFIG" ]; then
+      echo "ERROR: SonarQube configuration file not found: $CONFIG"
+      exit 1
+    fi
+
+    echo "Before modification:"
+    grep -n "sonar.branch.name" "$CONFIG" || true
+
+    sed -i '/^sonar\.branch\.name=/d' "$CONFIG"
+
+    echo "After modification:"
+    if grep -n "sonar.branch.name" "$CONFIG"; then
+      echo "ERROR: Branch property still exists"
+      exit 1
+    else
+      echo "Branch property successfully removed"
+    fi
+  displayName: 'Remove unsupported SonarQube branch property'
+
 # Inspect SonarQube scanner configuration
 - script: |
     echo "===== Current directory ====="
