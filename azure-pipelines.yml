@@ -24,8 +24,16 @@ steps:
   displayName: 'Build solution'
 
 # Step 4: Run integration tests
-- script: dotnet test ChatApp.Api.Tests/ChatApp.Api.Tests.csproj --configuration Release --no-build --logger trx --results-directory "$(Agent.TempDirectory)/TestResults"
-  displayName: 'Run integration tests'
+- script: |
+    dotnet test ChatApp.Api.Tests/ChatApp.Api.Tests.csproj \
+      --configuration Release \
+      --no-build \
+      --logger trx \
+      --results-directory "$(Agent.TempDirectory)/TestResults" \
+      --collect:"XPlat Code Coverage" \
+      -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover
+  displayName: 'Run integration tests with coverage'
+'
 
 # Step 5: Publish test results
 - task: PublishTestResults@2
