@@ -23,7 +23,8 @@ steps:
 - script: dotnet build ChatApp.slnx --configuration Release --no-restore
   displayName: 'Build solution'
 
-# Step 4: Run integration tests
+
+# Step 4: Run integration tests with coverage
 - script: |
     dotnet test ChatApp.Api.Tests/ChatApp.Api.Tests.csproj \
       --configuration Release \
@@ -34,25 +35,24 @@ steps:
       -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover
   displayName: 'Run integration tests with coverage'
 
-
+# Step 5: Publish code coverage
 - task: PublishCodeCoverageResults@2
   displayName: 'Publish code coverage'
   inputs:
-    summaryFileLocation: '$(Agent.TempDirectory)/TestResults/**/coverage.opencover.xml'
+    summaryFileLocation: '$(Build.SourcesDirectory)/TestResults/**/coverage.opencover.xml'
     pathToSources: '$(Build.SourcesDirectory)'
     failIfCoverageEmpty: true
 
-
-# Step 5: Publish test results
+# Step 6: Publish test results
 - task: PublishTestResults@2
   displayName: 'Publish test results'
   condition: succeededOrFailed()
   inputs:
     testResultsFormat: 'VSTest'
-    testResultsFiles: '$(Agent.TempDirectory)/TestResults/*.trx'
+    testResultsFiles: '$(Build.SourcesDirectory)/TestResults/*.trx'
     failTaskOnFailedTests: true
 
-
+# Step 7: Preserve results on the VM
 - script: |
     set -eu
 
@@ -60,28 +60,22 @@ steps:
 
     mkdir -p "$RESULTS_DIR"
 
-    find "$(Build.SourcesDirectory)/TestResults" \
+    cd "$(Build.SourcesDirectory)"
+
+    find TestResults \
       -type f \( -name "*.trx" -o -name "coverage.opencover.xml" \) \
       -exec cp --parents {} "$RESULTS_DIR/" \;
 
-    echo "Preserved pipeline results:"
+    echo "===== PRESERVED PIPELINE RESULTS ====="
     find "$RESULTS_DIR" -type f -printf '%p (%s bytes)\n'
   displayName: 'Preserve test and coverage results on VM'
+  condition: succeededOrFailed()
 
-
-# Step 6: Inspect agent directories
-- script: |
-    echo "===== AGENT INFORMATION ====="
-    echo "Agent Name: $(Agent.Name)"
-    echo "Agent OS: $(Agent.OS)"
-    echo "Agent Build Directory: $(Agent.BuildDirectory)"
-    echo "Sources Directory: $(Build.SourcesDirectory)"
-    echo "Binaries Directory: $(Build.BinariesDirectory)"
-    echo "Artifact Staging Directory: $(Build.ArtifactStagingDirectory)"
-    echo "Temporary Directory: $(Agent.TempDirectory)"
-    echo "===== SOURCE FILES ====="
-    ls -la "$(Build.SourcesDirectory)"
-
-    echo "===== PROJECT FILES ====="
-    find "$(Build.SourcesDirectory)" -maxdepth 3 -type f
-  displayName: 'Inspect agent workspace'
+# Step 8: Publish downloadable pipeline artifact
+- task: PublishPipelineArtifact@1
+  displayName: 'Publish test and coverage files'
+  condition: succeededOrFailed()
+  inputs:
+    targetPath: '$(Build.SourcesDirectory)/TestResults'
+    artifact: 'ChatApp-Test-Results'
+    publishLocation: 'pipeline'
