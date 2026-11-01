@@ -45,6 +45,18 @@ steps:
       -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover
   displayName: 'Run integration tests with coverage'
 
+# Run SonarQube code analysis
+- task: SonarQubeAnalyze@8
+  displayName: 'Run SonarQube Analysis'
+  inputs:
+    jdkversion: 'JAVA_HOME'
+
+# Publish SonarQube Quality Gate result
+- task: SonarQubePublish@8
+  displayName: 'Publish SonarQube Quality Gate'
+  inputs:
+    pollingTimeoutSec: '300'
+
 # Step 6: Publish code coverage
 - task: PublishCodeCoverageResults@2
   displayName: 'Publish code coverage'
