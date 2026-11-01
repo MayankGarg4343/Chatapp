@@ -25,15 +25,19 @@ steps:
 
 # Inspect SonarQube scanner configuration
 - script: |
-    echo "Checking SonarQube scanner configuration..."
-    if [ -d ".sonarqube" ]; then
-      find .sonarqube -type f \
-        \( -name "*.properties" -o -name "*.xml" \) \
-        -print
-      grep -Rni "sonar.branch.name" .sonarqube || true
-    else
-      echo "SonarQube configuration directory not found."
-    fi
+    echo "===== Current directory ====="
+    pwd
+
+    echo "===== Sonar-related directories ====="
+    find "$(Build.SourcesDirectory)" \
+      -maxdepth 4 -type d -iname "*sonar*" -print
+
+    echo "===== Branch properties in generated files ====="
+    grep -Rni --include="*.properties" \
+      --include="*.xml" \
+      "sonar.branch.name" \
+      "$(Build.SourcesDirectory)" \
+      "$(Agent.TempDirectory)" 2>/dev/null || true
   displayName: 'Inspect SonarQube branch configuration'
 
 # Step 3: Restore NuGet dependencies
