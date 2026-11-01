@@ -21,7 +21,7 @@ steps:
   inputs:
     SonarQube: 'SonarQube-ChatApp-Azure'
     scannerMode: 'dotnet'
-    projectKey: 'ChatApp'
+    projectKey: 'ChatApp-Azure-Learning'
     extraProperties: |
       sonar.cs.opencover.reportsPaths=$(Build.SourcesDirectory)/TestResults/**/coverage.opencover.xml
 
