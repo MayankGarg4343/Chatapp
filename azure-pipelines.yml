@@ -23,6 +23,33 @@ steps:
     extraProperties: |
       sonar.cs.opencover.reportsPaths=$(Build.SourcesDirectory)/TestResults/**/coverage.opencover.xml
 
+- script: |
+    python3 - <<'PY'
+    import json
+    import os
+
+    raw = os.environ.get("SONARQUBE_SCANNER_PARAMS")
+    if not raw:
+        raise SystemExit("Scanner parameters not found")
+
+    params = json.loads(raw)
+    if "sonar.branch.name" not in params:
+        raise SystemExit("Branch parameter not found")
+
+    del params["sonar.branch.name"]
+
+    value = json.dumps(params, separators=(",", ":"))
+    value = (value.replace("%", "%AZP25")
+                  .replace(";", "%AZP3B")
+                  .replace("]", "%AZP5D")
+                  .replace("\r", "%0D")
+                  .replace("\n", "%0A"))
+
+    print("##vso[task.setvariable variable=SONARQUBE_SCANNER_PARAMS;issecret=true]" + value)
+    print("Unsupported branch parameter removed.")
+    PY
+  displayName: 'Configure SonarQube main-branch analysis'
+
 # Step 3: Restore NuGet dependencies
 - script: dotnet restore ChatApp.slnx
   displayName: 'Restore NuGet packages'
