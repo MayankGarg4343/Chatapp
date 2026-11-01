@@ -23,48 +23,6 @@ steps:
     extraProperties: |
       sonar.cs.opencover.reportsPaths=$(Build.SourcesDirectory)/TestResults/**/coverage.opencover.xml
 
-# Remove unsupported branch property for Community Build
-- script: |
-    set -e
-
-    CONFIG="$(Pipeline.Workspace)/.sonarqube/out/sonar-project.properties"
-
-    if [ ! -f "$CONFIG" ]; then
-      echo "ERROR: SonarQube configuration file not found: $CONFIG"
-      exit 1
-    fi
-
-    echo "Before modification:"
-    grep -n "sonar.branch.name" "$CONFIG" || true
-
-    sed -i '/^sonar\.branch\.name=/d' "$CONFIG"
-
-    echo "After modification:"
-    if grep -n "sonar.branch.name" "$CONFIG"; then
-      echo "ERROR: Branch property still exists"
-      exit 1
-    else
-      echo "Branch property successfully removed"
-    fi
-  displayName: 'Remove unsupported SonarQube branch property'
-
-# Inspect SonarQube scanner configuration
-- script: |
-    echo "===== Current directory ====="
-    pwd
-
-    echo "===== Sonar-related directories ====="
-    find "$(Build.SourcesDirectory)" \
-      -maxdepth 4 -type d -iname "*sonar*" -print
-
-    echo "===== Branch properties in generated files ====="
-    grep -Rni --include="*.properties" \
-      --include="*.xml" \
-      "sonar.branch.name" \
-      "$(Build.SourcesDirectory)" \
-      "$(Agent.TempDirectory)" 2>/dev/null || true
-  displayName: 'Inspect SonarQube branch configuration'
-
 # Step 3: Restore NuGet dependencies
 - script: dotnet restore ChatApp.slnx
   displayName: 'Restore NuGet packages'
