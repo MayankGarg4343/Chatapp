@@ -1,5 +1,3 @@
-# Day 2 - .NET 10 CI Pipeline
-
 trigger:
 - azure-pipelines-learning
 
@@ -24,6 +22,19 @@ steps:
     projectKey: 'ChatApp-Azure-Learning'
     extraProperties: |
       sonar.cs.opencover.reportsPaths=$(Build.SourcesDirectory)/TestResults/**/coverage.opencover.xml
+
+# Inspect SonarQube scanner configuration
+- script: |
+    echo "Checking SonarQube scanner configuration..."
+    if [ -d ".sonarqube" ]; then
+      find .sonarqube -type f \
+        \( -name "*.properties" -o -name "*.xml" \) \
+        -print
+      grep -Rni "sonar.branch.name" .sonarqube || true
+    else
+      echo "SonarQube configuration directory not found."
+    fi
+  displayName: 'Inspect SonarQube branch configuration'
 
 # Step 3: Restore NuGet dependencies
 - script: dotnet restore ChatApp.slnx
