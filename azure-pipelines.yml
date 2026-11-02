@@ -111,6 +111,15 @@ steps:
     artifactName: 'ChatApp-API'
     targetPath: '$(Pipeline.Workspace)/ChatApp-API'
 
+# Stage API on backend
+- task: SSH@0
+  displayName: 'Stage ChatApp API on Backend'
+  inputs:
+    sshEndpoint: 'ChatApp-Backend-SSH'
+    runOptions: 'commands'
+    commands: |
+      mkdir -p /home/azureuser/chatapp-staging/ChatApp.Api
+
 # Step 8: Preserve results on the VM
 - script: |
     set -eu
