@@ -103,6 +103,14 @@ steps:
     artifact: 'ChatApp-API'
     publishLocation: 'pipeline'
 
+# Download API artifact
+- task: DownloadPipelineArtifact@2
+  displayName: 'Download ChatApp API Artifact'
+  inputs:
+    buildType: 'current'
+    artifactName: 'ChatApp-API'
+    targetPath: '$(Pipeline.Workspace)/ChatApp-API'
+
 # Step 8: Preserve results on the VM
 - script: |
     set -eu
