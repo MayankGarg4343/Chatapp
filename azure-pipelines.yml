@@ -95,6 +95,14 @@ steps:
       --output "$(Build.ArtifactStagingDirectory)/ChatApp.Api"
   displayName: 'Publish ChatApp API'
 
+# Publish API artifact
+- task: PublishPipelineArtifact@1
+  displayName: 'Publish ChatApp API Artifact'
+  inputs:
+    targetPath: '$(Build.ArtifactStagingDirectory)/ChatApp.Api'
+    artifact: 'ChatApp-API'
+    publishLocation: 'pipeline'
+
 # Step 8: Preserve results on the VM
 - script: |
     set -eu
