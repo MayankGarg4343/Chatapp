@@ -87,6 +87,14 @@ steps:
     testResultsFiles: '$(Build.SourcesDirectory)/TestResults/*.trx'
     failTaskOnFailedTests: true
 
+# Publish API
+- script: |
+    dotnet publish ChatApp.Api/ChatApp.Api.csproj \
+      --configuration Release \
+      --no-restore \
+      --output "$(Build.ArtifactStagingDirectory)/ChatApp.Api"
+  displayName: 'Publish ChatApp API'
+
 # Step 8: Preserve results on the VM
 - script: |
     set -eu
