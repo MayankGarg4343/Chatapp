@@ -127,7 +127,45 @@ app.MapPost("/api/messages", async (
 });
 
 
-app.MapGet("/health/database", async (IConfiguration configuration) =>
+// app.MapGet("/health/database", async (IConfiguration configuration) =>
+// {
+//     var connectionString =
+//         configuration.GetConnectionString("ChatApp");
+
+//     if (string.IsNullOrWhiteSpace(connectionString))
+//     {
+//         return Results.Problem(
+//             "Database connection is not configured.",
+//             statusCode: 500);
+//     }
+
+//     try
+//     {
+//         await using var connection =
+//             new NpgsqlConnection(connectionString);
+
+//         await connection.OpenAsync();
+
+//         await using var command =
+//             new NpgsqlCommand("SELECT 1", connection);
+
+//         await command.ExecuteScalarAsync();
+
+//         return Results.Ok(new
+//         {
+//             database = "Connected",
+//             status = "Healthy"
+//         });
+//     }
+//     catch (NpgsqlException)
+//     {
+//         return Results.Problem(
+//             "Database connection failed.",
+//             statusCode: 503);
+//     }
+// });
+
+app.MapGet("/health/db", async (IConfiguration configuration) =>
 {
     var connectionString =
         configuration.GetConnectionString("ChatApp");
