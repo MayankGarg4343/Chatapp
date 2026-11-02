@@ -120,6 +120,16 @@ steps:
     commands: |
       mkdir -p /home/azureuser/chatapp-staging/ChatApp.Api
 
+# Transfer API files to backend
+- script: |
+    set -eu
+
+    rsync -az --delete \
+      -e "ssh -i /home/azpagent/.ssh/chatapp-azure-deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes" \
+      "$(Pipeline.Workspace)/ChatApp-API/" \
+      azureuser@10.10.2.4:/home/azureuser/chatapp-staging/ChatApp.Api/
+  displayName: 'Transfer ChatApp API to Backend'
+
 # Step 8: Preserve results on the VM
 - script: |
     set -eu
