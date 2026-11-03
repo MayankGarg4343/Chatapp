@@ -208,25 +208,6 @@ steps:
         exit 1
       fi
 
-# Step 8: Preserve results on the VM
-- script: |
-    set -eu
-
-    RESULTS_DIR="/home/azpagent/pipeline-results/ChatApp/$(Build.BuildId)"
-
-    mkdir -p "$RESULTS_DIR"
-
-    cd "$(Build.SourcesDirectory)"
-
-    find TestResults \
-      -type f \( -name "*.trx" -o -name "coverage.opencover.xml" \) \
-      -exec cp --parents {} "$RESULTS_DIR/" \;
-
-    echo "===== PRESERVED PIPELINE RESULTS ====="
-    find "$RESULTS_DIR" -type f -printf '%p (%s bytes)\n'
-  displayName: 'Preserve test and coverage results on VM'
-  condition: succeededOrFailed()
-
 # Step 9: Publish downloadable pipeline artifact
 - task: PublishPipelineArtifact@1
   displayName: 'Publish test and coverage files'
