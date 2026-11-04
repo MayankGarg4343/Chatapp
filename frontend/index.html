@@ -3,1056 +3,204 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ChatApp // QUANTUM HUD</title>
-  
-  <!-- Futuristic Google Fonts -->
+  <title>ChatApp</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
-
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <style>
-    /* ==========================================================================
-       CYBER-HUD DESIGN SYSTEM & TOKENS
-       ========================================================================== */
     :root {
-      --bg-core: #040711;
-      --bg-panel: rgba(8, 14, 29, 0.78);
-      --bg-panel-solid: #090e1f;
-      --bg-surface: rgba(13, 22, 45, 0.65);
-      --bg-surface-hover: rgba(22, 38, 76, 0.85);
-      
-      --cyan-neon: #00f0ff;
-      --cyan-glow: rgba(0, 240, 255, 0.45);
-      --cyan-dim: rgba(0, 240, 255, 0.15);
-      
-      --purple-neon: #a855f7;
-      --purple-glow: rgba(168, 85, 247, 0.4);
-      
-      --pink-neon: #ff007f;
-      --pink-glow: rgba(255, 0, 127, 0.35);
-      
-      --emerald-neon: #00ff9d;
-      --emerald-glow: rgba(0, 255, 157, 0.4);
-      
-      --rose-neon: #ff3366;
-      --rose-glow: rgba(255, 51, 102, 0.4);
-      
-      --amber-neon: #ffb703;
-      
-      --text-primary: #f8fafc;
-      --text-secondary: #94a3b8;
-      --text-muted: #64748b;
-      --text-cyan: #38bdf8;
-      
-      --font-display: 'Orbitron', -apple-system, sans-serif;
-      --font-body: 'Rajdhani', -apple-system, sans-serif;
-      --font-mono: 'JetBrains Mono', monospace;
-      
-      --border-hud: 1px solid rgba(0, 240, 255, 0.22);
-      --border-hud-bright: 1px solid rgba(0, 240, 255, 0.6);
-      
-      --clip-chamfer: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
-      --clip-chamfer-btn: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+      --bg: #fbfbfc; --side: #f4f4f6; --panel: #ffffff; --hover: rgba(15,15,25,.04);
+      --line: rgba(15,15,25,.09); --line-2: rgba(15,15,25,.16);
+      --text: #17171c; --text-2: #4b4b57; --text-3: #70707d;
+      --accent: #5b5bd6; --accent-2: #7c7cf0; --accent-soft: rgba(91,91,214,.1); --on-accent: #fff;
+      --ok: #1f9d6b; --err: #d6334d; --glow: rgba(91,91,214,.12);
+      --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; --mono: 'JetBrains Mono', ui-monospace, monospace;
     }
-
-    /* Reset & Base Setup */
-    *, *::before, *::after {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    html, body {
-      min-height: 100vh;
-      background-color: var(--bg-core);
-      color: var(--text-primary);
-      font-family: var(--font-body);
-      font-size: 16px;
-      line-height: 1.5;
-      overflow-x: hidden;
-      letter-spacing: 0.02em;
-    }
-
-    /* Background Interactive Canvas */
-    #cyber-canvas {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100vw;
-      height: 100vh;
-      pointer-events: none;
-      z-index: 0;
-      opacity: 0.85;
-    }
-
-    /* Ambient CRT Scanline Overlay */
-    .scanline-overlay {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 1;
-      background: linear-gradient(
-        to bottom,
-        rgba(255,255,255,0),
-        rgba(255,255,255,0) 50%,
-        rgba(0, 0, 0, 0.3) 50%,
-        rgba(0, 0, 0, 0.3)
-      );
-      background-size: 100% 4px;
-      opacity: 0.25;
-    }
-
-    /* Radial Light Glow Blobs */
-    .ambient-glow {
-      position: fixed;
-      width: 600px;
-      height: 600px;
-      border-radius: 50%;
-      filter: blur(140px);
-      pointer-events: none;
-      z-index: 0;
-      opacity: 0.16;
-    }
-    .ambient-glow-1 {
-      top: -150px;
-      left: 10%;
-      background: var(--cyan-neon);
-    }
-    .ambient-glow-2 {
-      bottom: -150px;
-      right: 10%;
-      background: var(--purple-neon);
-    }
-
-    /* Outer Container */
-    .hud-container {
-      position: relative;
-      z-index: 2;
-      width: 100%;
-      max-width: 1320px;
-      margin: 0 auto;
-      padding: 20px 20px 40px;
-      display: flex;
-      flex-direction: column;
-      gap: 20px;
-    }
-
-    /* ==========================================================================
-       HUD TOPBAR TELEMETRY
-       ========================================================================== */
-    .hud-topbar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-      padding: 9px 18px;
-      background: var(--bg-surface);
-      backdrop-filter: blur(14px);
-      border: var(--border-hud);
-      border-radius: 4px;
-      font-family: var(--font-mono);
-      font-size: 0.78rem;
-      letter-spacing: 0.08em;
-      color: var(--text-secondary);
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4), inset 0 0 15px rgba(0, 240, 255, 0.05);
-    }
-
-    .topbar-left, .topbar-right, .topbar-center {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-    }
-
-    .telemetry-node {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      color: var(--cyan-neon);
-      text-transform: uppercase;
-      font-weight: 700;
-    }
-
-    .pulse-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--cyan-neon);
-      box-shadow: 0 0 10px var(--cyan-neon);
-      animation: pulseGlow 2s infinite ease-in-out;
-    }
-
-    .telemetry-item {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .telemetry-item span.highlight {
-      color: var(--emerald-neon);
-      font-weight: 700;
-    }
-
-    .sfx-toggle-btn {
-      background: rgba(0, 240, 255, 0.08);
-      border: 1px solid rgba(0, 240, 255, 0.3);
-      color: var(--cyan-neon);
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      padding: 4px 10px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      transition: all 0.2s ease;
-      clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
-    }
-    .sfx-toggle-btn:hover {
-      background: rgba(0, 240, 255, 0.2);
-      border-color: var(--cyan-neon);
-      box-shadow: 0 0 12px var(--cyan-glow);
-    }
-
-    /* ==========================================================================
-       HERO BRAND HEADER
-       ========================================================================== */
-    .hud-hero {
-      text-align: center;
-      position: relative;
-      padding: 12px 10px 4px;
-    }
-
-    /* Required <h1>ChatApp</h1> */
-    h1 {
-      font-family: var(--font-display);
-      font-size: clamp(2.4rem, 5.5vw, 4rem);
-      font-weight: 900;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      display: inline-block;
-      margin: 0;
-      line-height: 1.1;
-      background: linear-gradient(135deg, #ffffff 0%, var(--cyan-neon) 40%, var(--purple-neon) 75%, var(--pink-neon) 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      filter: drop-shadow(0 0 25px rgba(0, 240, 255, 0.5));
-      position: relative;
-      transition: filter 0.3s ease;
-    }
-    h1:hover {
-      filter: drop-shadow(0 0 35px rgba(168, 85, 247, 0.7));
-    }
-
-    /* Required <p>Three-tier application</p> */
-    p.hero-sub {
-      font-family: var(--font-mono);
-      font-size: 0.95rem;
-      letter-spacing: 0.22em;
-      text-transform: uppercase;
-      color: var(--cyan-neon);
-      margin-top: 6px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-    }
-    p.hero-sub::before, p.hero-sub::after {
-      content: '';
-      display: inline-block;
-      width: 40px;
-      height: 1px;
-      background: linear-gradient(90deg, transparent, var(--cyan-neon));
-    }
-    p.hero-sub::after {
-      background: linear-gradient(90deg, var(--cyan-neon), transparent);
-    }
-
-    /* Futuristic HUD Grid Line Divider */
-    .hud-divider {
-      width: 100%;
-      height: 2px;
-      background: linear-gradient(90deg, transparent, var(--cyan-dim), var(--cyan-neon), var(--purple-neon), var(--cyan-dim), transparent);
-      margin: 16px 0 4px;
-      position: relative;
-    }
-    .hud-divider::after {
-      content: '◆';
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      font-size: 10px;
-      color: var(--cyan-neon);
-      background: var(--bg-core);
-      padding: 0 8px;
-      text-shadow: 0 0 8px var(--cyan-neon);
-    }
-
-    /* ==========================================================================
-       MAIN DUAL-COCKPIT HUD LAYOUT
-       ========================================================================== */
-    .cockpit-layout {
-      display: grid;
-      grid-template-columns: 420px 1fr;
-      gap: 22px;
-      align-items: start;
-    }
-
-    @media (max-width: 960px) {
-      .cockpit-layout {
-        grid-template-columns: 1fr;
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0a0a0c; --side: #0e0e11; --panel: #121216; --hover: rgba(255,255,255,.04);
+        --line: rgba(255,255,255,.08); --line-2: rgba(255,255,255,.16);
+        --text: #ededf2; --text-2: #b4b4c0; --text-3: #8a8a98;
+        --accent: #7c85ff; --accent-2: #a1a8ff; --accent-soft: rgba(124,133,255,.14); --on-accent: #0a0a14;
+        --ok: #4cd9a0; --err: #ff7088; --glow: rgba(124,133,255,.16);
       }
     }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body { font-family: var(--sans); font-size: 16px; line-height: 1.55; color: var(--text); background: var(--bg); -webkit-font-smoothing: antialiased; }
 
-    /* HUD Cyber Panel Container */
-    .hud-panel {
-      position: relative;
-      background: var(--bg-panel);
-      backdrop-filter: blur(16px);
-      border: var(--border-hud);
-      border-radius: 4px;
-      clip-path: var(--clip-chamfer);
-      padding: 24px 22px;
-      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.6), inset 0 0 25px rgba(0, 240, 255, 0.03);
-      transition: border-color 0.3s ease, box-shadow 0.3s ease;
-    }
-    .hud-panel:hover {
-      border-color: rgba(0, 240, 255, 0.45);
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7), inset 0 0 35px rgba(0, 240, 255, 0.06);
-    }
+    .app { display: grid; grid-template-columns: 290px 1fr; height: 100vh; height: 100dvh; min-height: 560px; }
 
-    /* Corner Bracket Accents */
-    .hud-panel::before, .hud-panel::after {
-      content: '';
-      position: absolute;
-      width: 14px;
-      height: 14px;
-      pointer-events: none;
-      border-color: var(--cyan-neon);
-      border-style: solid;
-      opacity: 0.8;
-      transition: opacity 0.3s ease, width 0.3s ease;
-    }
-    .hud-panel::before {
-      top: 0;
-      right: 0;
-      border-width: 2px 2px 0 0;
-    }
-    .hud-panel::after {
-      bottom: 0;
-      left: 0;
-      border-width: 0 0 2px 2px;
-    }
-    .hud-panel:hover::before, .hud-panel:hover::after {
-      opacity: 1;
-      width: 18px;
-      height: 18px;
-    }
+    /* ---------- Sidebar ---------- */
+    .side { display: flex; flex-direction: column; gap: 22px; padding: 24px 20px; background: var(--side); border-right: 1px solid var(--line); overflow-y: auto; }
+    .brand { display: flex; flex-direction: column; gap: 4px; }
+    .logo { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; margin-bottom: 12px; color: var(--on-accent); background: linear-gradient(135deg, var(--accent), var(--accent-2)); box-shadow: 0 6px 18px -6px var(--accent); }
+    h1 { font-size: 1.6rem; font-weight: 700; letter-spacing: -.03em; line-height: 1.1; }
+    p.hero-sub { font-size: .92rem; color: var(--text-2); }
 
-    /* Panel Header */
-    .panel-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding-bottom: 14px;
-      margin-bottom: 18px;
-      border-bottom: 1px solid rgba(0, 240, 255, 0.15);
-    }
-    .panel-title {
-      font-family: var(--font-display);
-      font-size: 1.05rem;
-      font-weight: 700;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: var(--text-primary);
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    .panel-title svg {
-      color: var(--cyan-neon);
-      filter: drop-shadow(0 0 6px var(--cyan-neon));
-    }
-    .panel-tag {
-      font-family: var(--font-mono);
-      font-size: 0.7rem;
-      letter-spacing: 0.1em;
-      color: var(--cyan-neon);
-      background: rgba(0, 240, 255, 0.1);
-      padding: 3px 8px;
-      border: 1px solid rgba(0, 240, 255, 0.3);
-      border-radius: 2px;
-    }
+    .sec-label { font-size: .75rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); margin-bottom: 8px; padding: 0 4px; }
+    .channel { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 10px; font-size: .95rem; font-weight: 500; color: var(--text); background: var(--accent-soft); }
+    .channel span.hash { color: var(--accent); font-family: var(--mono); font-weight: 500; }
+    .channel em { margin-left: auto; font-style: normal; font-size: .75rem; font-family: var(--mono); color: var(--accent); }
 
-    /* ==========================================================================
-       FORM CONTROLS & INPUTS
-       ========================================================================== */
-    /* Required <form id="form"> */
-    form#form {
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
+    .status-wrap { display: flex; align-items: center; gap: 10px; padding: 11px 13px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); font-size: .9rem; color: var(--text-2); transition: all .25s; }
+    .status-wrap .light { width: 8px; height: 8px; border-radius: 50%; background: var(--text-3); flex-shrink: 0; }
+    p#status:empty::before { content: 'Idle'; }
+    .status-wrap[data-state="connected"] { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 35%, transparent); }
+    .status-wrap[data-state="connected"] .light { background: var(--ok); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 20%, transparent); }
+    .status-wrap[data-state="error"] { color: var(--err); border-color: color-mix(in srgb, var(--err) 35%, transparent); }
+    .status-wrap[data-state="error"] .light { background: var(--err); box-shadow: 0 0 0 4px color-mix(in srgb, var(--err) 20%, transparent); }
 
-    .form-group {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
+    .specs { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); overflow: hidden; }
+    .specs div { display: flex; justify-content: space-between; gap: 10px; padding: 10px 13px; font-size: .85rem; color: var(--text-3); }
+    .specs div + div { border-top: 1px solid var(--line); }
+    .specs b { font-weight: 500; font-family: var(--mono); font-size: .8rem; color: var(--text); }
 
-    .input-label {
-      font-family: var(--font-mono);
-      font-size: 0.75rem;
-      font-weight: 500;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: var(--text-secondary);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .input-label span.req {
-      color: var(--pink-neon);
-      font-size: 0.8rem;
-    }
+    .side-foot { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
+    #hud-clock { font-family: var(--mono); font-size: .8rem; color: var(--text-3); font-variant-numeric: tabular-nums; padding: 0 4px; }
 
-    .input-wrapper {
-      position: relative;
-      display: flex;
-      align-items: center;
-    }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font: inherit; font-size: .88rem; font-weight: 500; color: var(--text-2); background: var(--panel); border: 1px solid var(--line); border-radius: 9px; padding: 8px 13px; cursor: pointer; transition: all .18s; }
+    .btn:hover { color: var(--text); border-color: var(--line-2); background: var(--hover); }
+    .btn:active { transform: scale(.98); }
+    .btn:focus-visible, button[type="submit"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-    .input-prefix-icon {
-      position: absolute;
-      left: 14px;
-      color: var(--cyan-neon);
-      opacity: 0.7;
-      pointer-events: none;
-      display: flex;
-      align-items: center;
-      transition: opacity 0.2s ease, transform 0.2s ease;
-    }
+    /* ---------- Main ---------- */
+    .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; background: radial-gradient(700px 260px at 50% -80px, var(--glow), transparent 70%), var(--bg); }
+    .main-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 28px; border-bottom: 1px solid var(--line); backdrop-filter: blur(10px); }
+    .main-head h2 { font-size: 1.05rem; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+    .main-head h2 small { font-size: .88rem; font-weight: 400; color: var(--text-3); }
+    .acts { display: flex; align-items: center; gap: 8px; }
+    #packet-counter { font-family: var(--mono); font-size: .8rem; color: var(--text-2); padding: 5px 11px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); }
 
-    /* Required <input id="user"> and <input id="text"> */
-    input#user, input#text {
-      width: 100%;
-      background: rgba(4, 9, 22, 0.85);
-      border: 1px solid rgba(0, 240, 255, 0.25);
-      border-radius: 3px;
-      color: #ffffff;
-      font-family: var(--font-mono);
-      font-size: 0.95rem;
-      padding: 13px 14px 13px 44px;
-      outline: none;
-      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.6);
-    }
-    input#user::placeholder, input#text::placeholder {
-      color: var(--text-muted);
-      font-family: var(--font-body);
-      font-size: 1rem;
-      letter-spacing: 0.05em;
-    }
-    input#user:hover, input#text:hover {
-      border-color: rgba(0, 240, 255, 0.5);
-    }
-    input#user:focus, input#text:focus {
-      border-color: var(--cyan-neon);
-      background: rgba(6, 14, 34, 0.95);
-      box-shadow: 0 0 18px rgba(0, 240, 255, 0.3), inset 0 0 12px rgba(0, 240, 255, 0.15);
-    }
-
-    /* Required <button type="submit">Send</button> */
-    button[type="submit"] {
-      position: relative;
-      background: linear-gradient(135deg, rgba(0, 240, 255, 0.22) 0%, rgba(168, 85, 247, 0.32) 100%);
-      color: #ffffff;
-      font-family: var(--font-display);
-      font-size: 1.05rem;
-      font-weight: 700;
-      letter-spacing: 0.15em;
-      text-transform: uppercase;
-      padding: 14px 28px;
-      border: 1px solid var(--cyan-neon);
-      border-radius: 2px;
-      clip-path: var(--clip-chamfer-btn);
-      cursor: pointer;
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-      box-shadow: 0 6px 20px rgba(0, 240, 255, 0.25);
-      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-      margin-top: 4px;
-    }
-
-    button[type="submit"]::before {
-      content: '';
-      position: absolute;
-      top: 0;
-      left: -100%;
-      width: 100%;
-      height: 100%;
-      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
-      transition: left 0.6s ease;
-    }
-    button[type="submit"]:hover::before {
-      left: 100%;
-    }
-
-    button[type="submit"]::after {
-      content: '❯';
-      font-family: var(--font-mono);
-      font-size: 1rem;
-      color: var(--cyan-neon);
-      transition: transform 0.2s ease;
-    }
-    button[type="submit"]:hover::after {
-      transform: translateX(4px);
-    }
-
-    button[type="submit"]:hover {
-      background: linear-gradient(135deg, rgba(0, 240, 255, 0.38) 0%, rgba(168, 85, 247, 0.55) 100%);
-      border-color: #ffffff;
-      box-shadow: 0 0 28px rgba(0, 240, 255, 0.6), 0 0 14px rgba(168, 85, 247, 0.4);
-      transform: translateY(-2px);
-    }
-    button[type="submit"]:active {
-      transform: translateY(1px);
-      box-shadow: 0 0 15px rgba(0, 240, 255, 0.4);
-    }
-
-    /* ==========================================================================
-       STATUS DISPLAY (Required <p id="status"></p>)
-       ========================================================================== */
-    .status-hud-wrap {
-      margin-top: 18px;
-      padding: 12px 16px;
-      background: rgba(4, 8, 20, 0.7);
-      border: 1px solid rgba(0, 240, 255, 0.2);
-      border-radius: 4px;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      transition: border-color 0.3s ease, background 0.3s ease;
-    }
-
-    .status-indicator-light {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: var(--text-muted);
-      flex-shrink: 0;
-      transition: all 0.3s ease;
-    }
-
-    /* Required <p id="status"></p> */
-    p#status {
-      font-family: var(--font-mono);
-      font-size: 0.84rem;
-      letter-spacing: 0.08em;
-      color: var(--text-secondary);
-      flex-grow: 1;
-      min-height: 1.2rem;
-      display: flex;
-      align-items: center;
-      text-transform: uppercase;
-      font-weight: 500;
-    }
-
-    /* Default visual hint if status text is empty */
-    p#status:empty::before {
-      content: 'NEURAL LINK STANDBY';
-      color: var(--text-muted);
-      opacity: 0.6;
-    }
-
-    /* Dynamic Status States */
-    .status-hud-wrap[data-state="connected"] .status-indicator-light,
-    .status-hud-wrap[data-state="saved"] .status-indicator-light {
-      background: var(--emerald-neon);
-      box-shadow: 0 0 12px var(--emerald-neon);
-      animation: pulseGlow 1.8s infinite;
-    }
-    .status-hud-wrap[data-state="connected"] p#status,
-    .status-hud-wrap[data-state="saved"] p#status {
-      color: var(--emerald-neon);
-      text-shadow: 0 0 8px rgba(0, 255, 157, 0.4);
-    }
-
-    .status-hud-wrap[data-state="error"] .status-indicator-light {
-      background: var(--rose-neon);
-      box-shadow: 0 0 12px var(--rose-neon);
-      animation: alertFlash 1s infinite;
-    }
-    .status-hud-wrap[data-state="error"] p#status {
-      color: var(--rose-neon);
-      text-shadow: 0 0 8px rgba(255, 51, 102, 0.4);
-    }
-
-    /* System Telemetry Sidebar Footnote */
-    .telemetry-card {
-      margin-top: 18px;
-      padding-top: 16px;
-      border-top: 1px dashed rgba(0, 240, 255, 0.15);
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      color: var(--text-muted);
-    }
-    .tel-cell {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-    .tel-cell span.val {
-      color: var(--cyan-neon);
-      font-weight: 700;
-    }
-
-    /* ==========================================================================
-       MESSAGES FEED & LOG (Required <ul id="messages"></ul>)
-       ========================================================================== */
-    .messages-container {
-      display: flex;
-      flex-direction: column;
-      height: 520px;
-      position: relative;
-    }
-
-    .feed-controls {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .feed-action-btn {
-      background: rgba(0, 240, 255, 0.08);
-      border: 1px solid rgba(0, 240, 255, 0.3);
-      color: var(--cyan-neon);
-      font-family: var(--font-mono);
-      font-size: 0.74rem;
-      padding: 4px 10px;
-      border-radius: 2px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      transition: all 0.2s ease;
-    }
-    .feed-action-btn:hover {
-      background: rgba(0, 240, 255, 0.22);
-      border-color: var(--cyan-neon);
-      box-shadow: 0 0 12px var(--cyan-glow);
-    }
-
-    .feed-demo-btn {
-      background: rgba(168, 85, 247, 0.1);
-      border-color: rgba(168, 85, 247, 0.35);
-      color: #c084fc;
-    }
-    .feed-demo-btn:hover {
-      background: rgba(168, 85, 247, 0.25);
-      border-color: var(--purple-neon);
-      box-shadow: 0 0 12px var(--purple-glow);
-    }
-
-    /* Required <ul id="messages"></ul> */
-    ul#messages {
-      list-style: none;
-      flex: 1;
-      overflow-y: auto;
-      padding: 6px 10px 10px 4px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      scroll-behavior: smooth;
-      position: relative;
-      z-index: 2;
-    }
-
-    /* Custom Cyber Scrollbar */
-    ul#messages::-webkit-scrollbar {
-      width: 6px;
-    }
-    ul#messages::-webkit-scrollbar-track {
-      background: rgba(4, 9, 22, 0.5);
-      border-radius: 3px;
-    }
-    ul#messages::-webkit-scrollbar-thumb {
-      background: linear-gradient(180deg, var(--cyan-neon), var(--purple-neon));
-      border-radius: 3px;
-      box-shadow: 0 0 8px var(--cyan-glow);
-    }
-
-    /* Empty state radar sweep */
-    .empty-stream-state {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      width: 100%;
-      text-align: center;
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 16px;
-      color: var(--text-muted);
-      font-family: var(--font-mono);
-      font-size: 0.85rem;
-      letter-spacing: 0.12em;
-      pointer-events: none;
-      z-index: 1;
-    }
-    .radar-circle {
-      width: 76px;
-      height: 76px;
-      border: 1px solid rgba(0, 240, 255, 0.25);
-      border-radius: 50%;
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 0 24px rgba(0, 240, 255, 0.1);
-    }
-    .radar-circle::before {
-      content: '';
-      position: absolute;
-      width: 100%;
-      height: 100%;
-      border-radius: 50%;
-      border-top: 2px solid var(--cyan-neon);
-      animation: radarSpin 2.2s linear infinite;
-    }
-    .radar-center-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--cyan-neon);
-      box-shadow: 0 0 10px var(--cyan-neon);
-    }
-
-    /* Transmission Packet <li> Card */
+    .feed { position: relative; flex: 1; min-height: 0; }
+    ul#messages { list-style: none; height: 100%; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; scroll-behavior: smooth; max-width: 880px; margin: 0 auto; }
+    ul#messages::-webkit-scrollbar { width: 8px; }
+    ul#messages::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 8px; border: 2px solid var(--bg); }
     ul#messages li {
-      position: relative;
-      background: var(--bg-surface);
-      border: 1px solid rgba(0, 240, 255, 0.18);
-      border-left: 3px solid var(--cyan-neon);
-      border-radius: 3px;
-      padding: 14px 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      transition: all 0.25s ease;
-      animation: slideInPacket 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-      backdrop-filter: blur(8px);
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+      position: relative; padding: 12px 14px 12px 64px; min-height: 60px; border-radius: 12px; word-break: break-word;
+      opacity: 0; animation: in .45s cubic-bezier(.2,.7,.2,1) forwards; animation-delay: calc(var(--i, 0) * 45ms); transition: background .15s;
     }
-    ul#messages li:hover {
-      background: var(--bg-surface-hover);
-      border-color: rgba(0, 240, 255, 0.45);
-      border-left-color: var(--pink-neon);
-      transform: translateX(4px);
-      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.6), 0 0 15px rgba(0, 240, 255, 0.15);
+    ul#messages li:hover { background: var(--hover); }
+    ul#messages li::before {
+      content: attr(data-initials); position: absolute; left: 14px; top: 13px; width: 36px; height: 36px; border-radius: 10px;
+      display: grid; place-items: center; font-size: .8rem; font-weight: 600; letter-spacing: .02em; color: #fff; background: var(--avatar, var(--accent));
     }
+    ul#messages li strong { display: block; font-size: .95rem; font-weight: 600; color: var(--text); line-height: 1.3; }
+    ul#messages li .sep { font-size: 0; }
+    ul#messages li .msg-text { font-size: 1.02rem; color: var(--text-2); line-height: 1.6; }
 
-    /* Structured content inside <li> (preserves textContent: user + ': ' + text) */
-    .msg-header-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-    }
-    .msg-user-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-family: var(--font-display);
-      font-size: 0.95rem;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      color: var(--cyan-neon);
-      text-transform: uppercase;
-      text-shadow: 0 0 10px rgba(0, 240, 255, 0.4);
-    }
-    .msg-avatar-icon {
-      width: 26px;
-      height: 26px;
-      border-radius: 3px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      font-weight: 700;
-      background: linear-gradient(135deg, rgba(0, 240, 255, 0.2), rgba(168, 85, 247, 0.3));
-      border: 1px solid var(--cyan-neon);
-      color: #ffffff;
-    }
-    .msg-meta-tag {
-      font-family: var(--font-mono);
-      font-size: 0.68rem;
-      letter-spacing: 0.1em;
-      color: var(--text-muted);
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .msg-text-content {
-      font-family: var(--font-body);
-      font-size: 1.15rem;
-      font-weight: 500;
-      color: #f8fafc;
-      word-break: break-word;
-      line-height: 1.45;
-      padding-left: 2px;
-    }
+    .empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; pointer-events: none; color: var(--text-3); }
+    .empty .ico { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; margin-bottom: 10px; color: var(--accent); background: var(--accent-soft); border: 1px solid var(--line); }
+    .empty .t { color: var(--text); font-size: 1.1rem; font-weight: 600; }
 
-    /* Hidden separator to satisfy exact textContent: m.user + ': ' + m.text */
-    .msg-text-sep {
-      display: inline;
-      font-size: 0;
-      opacity: 0;
-      width: 0;
-      margin: 0;
-      padding: 0;
-      line-height: 0;
+    /* ---------- Composer ---------- */
+    .composer { padding: 0 16px 20px; }
+    form#form {
+      display: flex; align-items: stretch; max-width: 880px; margin: 0 auto; background: var(--panel); border: 1px solid var(--line-2); border-radius: 16px;
+      box-shadow: 0 10px 30px -14px rgba(0,0,0,.3); transition: border-color .2s, box-shadow .2s; overflow: hidden;
     }
+    form#form:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft), 0 10px 30px -14px rgba(0,0,0,.3); }
+    input#user, input#text { font: inherit; font-size: 1rem; color: var(--text); background: transparent; border: 0; outline: none; padding: 16px 18px; min-width: 0; }
+    input#user { width: 170px; border-right: 1px solid var(--line); font-weight: 500; }
+    input#text { flex: 1; }
+    input#user::placeholder, input#text::placeholder { color: var(--text-3); font-weight: 400; }
+    button[type="submit"] { font: inherit; font-size: .95rem; font-weight: 600; color: var(--on-accent); background: var(--accent); border: 0; margin: 7px; padding: 0 22px; border-radius: 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: filter .18s, transform .15s; }
+    button[type="submit"]::after { content: '↵'; font-family: var(--mono); font-size: .8rem; opacity: .7; padding: 2px 6px; border-radius: 5px; background: rgba(255,255,255,.18); }
+    button[type="submit"]:hover { filter: brightness(1.1); }
+    button[type="submit"]:active { transform: scale(.97); }
 
-    /* ==========================================================================
-       ANIMATIONS
-       ========================================================================== */
-    @keyframes pulseGlow {
-      0%, 100% {
-        opacity: 1;
-        transform: scale(1);
-      }
-      50% {
-        opacity: 0.4;
-        transform: scale(0.85);
-      }
-    }
+    @keyframes in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition: none !important; } }
 
-    @keyframes alertFlash {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.25; }
+    @media (max-width: 860px) {
+      .app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; height: auto; min-height: 100dvh; }
+      .side { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 14px; padding: 16px 18px; border-right: 0; border-bottom: 1px solid var(--line); overflow: visible; }
+      .logo { display: none; } .brand { flex: 1 1 200px; } .sec-label, .channel, .specs, #hud-clock { display: none; }
+      .side-foot { margin: 0; flex-direction: row; }
+      .main { min-height: 78dvh; } .feed { min-height: 360px; }
+      .main-head { padding: 14px 16px; }
+      input#user { width: 120px; } button[type="submit"]::after { display: none; }
     }
-
-    @keyframes radarSpin {
-      0% { transform: rotate(0deg); }
-      100% { transform: rotate(360deg); }
-    }
-
-    @keyframes slideInPacket {
-      from {
-        opacity: 0;
-        transform: translateY(12px) scale(0.98);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-      }
-    }
-
-    /* Responsive adjustments */
-    @media (max-width: 600px) {
-      .hud-container {
-        padding: 14px 10px;
-        gap: 16px;
-      }
-      .hud-topbar {
-        font-size: 0.7rem;
-      }
-      .messages-container {
-        height: 440px;
-      }
-      .hud-panel {
-        padding: 18px 14px;
-      }
-    }
+    @media (max-width: 520px) { form#form { flex-wrap: wrap; } input#user { width: 100%; border-right: 0; border-bottom: 1px solid var(--line); } input#text { flex: 1 1 60%; } .main-head h2 small { display: none; } }
   </style>
 </head>
 <body>
-  <!-- Ambient Backdrops -->
-  <canvas id="cyber-canvas"></canvas>
-  <div class="scanline-overlay"></div>
-  <div class="ambient-glow ambient-glow-1"></div>
-  <div class="ambient-glow ambient-glow-2"></div>
-
-  <div class="hud-container">
-    <!-- HUD Topbar Telemetry -->
-    <header class="hud-topbar">
-      <div class="topbar-left">
-        <div class="telemetry-node">
-          <div class="pulse-dot"></div>
-          <span>SYS.NODE // 0x7F-ALPHA</span>
+  <div class="app">
+    <aside class="side">
+      <div class="brand">
+        <div class="logo">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
         </div>
-        <div class="telemetry-item">
-          <span>PROTO:</span>
-          <span class="highlight">REST/JSON v3</span>
-        </div>
-      </div>
-      
-      <div class="topbar-center">
-        <div class="telemetry-item">
-          <span>UTC:</span>
-          <span id="hud-clock" class="highlight">00:00:00.000</span>
-        </div>
+        <h1>ChatApp</h1>
+        <p class="hero-sub">Three-tier application</p>
       </div>
 
-      <div class="topbar-right">
-        <button id="sfx-toggle" class="sfx-toggle-btn" type="button" title="Toggle Synthesizer Audio">
-          <span id="sfx-icon">🔊</span>
-          <span id="sfx-status">SFX: ON</span>
-        </button>
-        <div class="telemetry-item">
-          <span>LINK:</span>
-          <span id="link-indicator" class="highlight">SECURE-QUANTUM</span>
-        </div>
+      <div>
+        <div class="sec-label">Channels</div>
+        <div class="channel"><span class="hash">#</span> general <em>live</em></div>
       </div>
-    </header>
 
-    <!-- Hero Title Block (Contains Required h1 & p) -->
-    <section class="hud-hero">
-      <h1>ChatApp</h1>
-      <p class="hero-sub">Three-tier application</p>
-      <div class="hud-divider"></div>
-    </section>
-
-    <!-- Cockpit Dual-Panel Layout -->
-    <main class="cockpit-layout">
-      <!-- PANEL 1: TRANSMITTER CONSOLE -->
-      <section class="hud-panel">
-        <div class="panel-header">
-          <div class="panel-title">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
-            </svg>
-            <span>TRANSMIT CONSOLE</span>
-          </div>
-          <span class="panel-tag">BUFFER_01</span>
-        </div>
-
-        <!-- Required <form id="form"> -->
-        <form id="form">
-          <div class="form-group">
-            <label class="input-label" for="user">
-              <span>// OPERATOR CALLSIGN</span>
-              <span class="req">*REQUIRED</span>
-            </label>
-            <div class="input-wrapper">
-              <input id="user" placeholder="Your name" required autocomplete="off">
-              <div class="input-prefix-icon">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                  <circle cx="12" cy="7" r="4"></circle>
-                </svg>
-              </div>
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label class="input-label" for="text">
-              <span>// TRANSMISSION PAYLOAD</span>
-              <span class="req">*REQUIRED</span>
-            </label>
-            <div class="input-wrapper">
-              <input id="text" placeholder="Your message" required autocomplete="off">
-              <div class="input-prefix-icon">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-                </svg>
-              </div>
-            </div>
-          </div>
-
-          <!-- Required <button type="submit">Send</button> -->
-          <button type="submit">Send</button>
-        </form>
-
-        <!-- Status HUD Container wrapping required <p id="status"></p> -->
-        <div id="status-wrap" class="status-hud-wrap" data-state="idle">
-          <div class="status-indicator-light"></div>
+      <div>
+        <div class="sec-label">Connection</div>
+        <div id="status-wrap" class="status-wrap" data-state="idle">
+          <span class="light"></span>
           <p id="status"></p>
         </div>
+      </div>
 
-        <!-- Telemetry Diagnostics -->
-        <div class="telemetry-card">
-          <div class="tel-cell">
-            <span>NETWORK ROUTE</span>
-            <span class="val">REST /api/messages</span>
-          </div>
-          <div class="tel-cell">
-            <span>ENCRYPTION</span>
-            <span class="val">QUANTUM-AES256</span>
-          </div>
-          <div class="tel-cell">
-            <span>BUFFER LATENCY</span>
-            <span class="val">&lt; 12 MS</span>
-          </div>
-          <div class="tel-cell">
-            <span>ARCHITECTURE</span>
-            <span class="val">THREE-TIER STACK</span>
-          </div>
+      <div>
+        <div class="sec-label">Details</div>
+        <div class="specs">
+          <div>Route <b>/api/messages</b></div>
+          <div>Format <b>JSON</b></div>
+          <div>Stack <b>Three-tier</b></div>
         </div>
-      </section>
+      </div>
 
-      <!-- PANEL 2: QUANTUM TRANSMISSION FEED -->
-      <section class="hud-panel">
-        <div class="panel-header">
-          <div class="panel-title">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="18" y1="20" x2="18" y2="10"></line>
-              <line x1="12" y1="20" x2="12" y2="4"></line>
-              <line x1="6" y1="20" x2="6" y2="14"></line>
-            </svg>
-            <span>LIVE DATA STREAM</span>
-          </div>
-          
-          <div class="feed-controls">
-            <span id="packet-counter" class="panel-tag">0 PACKETS</span>
-            <button id="btn-demo" class="feed-action-btn feed-demo-btn" type="button" title="Load Sample Holographic Transmissions">
-              <span>⚡ DEMO</span>
-            </button>
-            <button id="btn-refresh" class="feed-action-btn" type="button" title="Synchronize Buffer">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.3"/>
-              </svg>
-              <span>SYNC</span>
-            </button>
-          </div>
-        </div>
+      <div class="side-foot">
+        <span id="hud-clock">00:00:00.000</span>
+        <button id="sfx-toggle" class="btn" type="button" title="Toggle sound effects">
+          <span id="sfx-icon">🔊</span><span id="sfx-status">SFX: ON</span>
+        </button>
+      </div>
+    </aside>
 
-        <div class="messages-container">
-          <!-- Required <ul id="messages"></ul> -->
-          <ul id="messages"></ul>
-          
-          <!-- Empty Stream State Overlay -->
-          <div id="empty-state" class="empty-stream-state">
-            <div class="radar-circle">
-              <div class="radar-center-dot"></div>
-            </div>
-            <div>
-              <p style="color: var(--cyan-neon); font-weight: 700; margin-bottom: 4px;">AWAITING TRANSMISSIONS</p>
-              <p>NO ACTIVE PACKETS DETECTED IN SECTOR BUFFER</p>
-            </div>
-          </div>
+    <main class="main">
+      <div class="main-head">
+        <h2><span style="color:var(--accent);font-family:var(--mono)">#</span> general <small>· everyone's here</small></h2>
+        <div class="acts">
+          <span id="packet-counter">0 messages</span>
+          <button id="btn-demo" class="btn" type="button" title="Load sample messages">Demo</button>
+          <button id="btn-refresh" class="btn" type="button" title="Refresh messages">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.3"/></svg>
+            Sync
+          </button>
         </div>
-      </section>
+      </div>
+
+      <div class="feed">
+        <ul id="messages"></ul>
+        <div id="empty-state" class="empty">
+          <div class="ico">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          </div>
+          <span class="t">No messages yet</span>
+          <span>Start the conversation below.</span>
+        </div>
+      </div>
+
+      <div class="composer">
+        <form id="form">
+          <input id="user" placeholder="Your name" required autocomplete="off">
+          <input id="text" placeholder="Your message" required autocomplete="off">
+          <button type="submit">Send</button>
+        </form>
+      </div>
     </main>
   </div>
 
   <script>
-    /* ==========================================================================
-       AUDIO SYNTHESIZER (Pure Web Audio API - Zero External Files)
-       ========================================================================== */
+    /* ---------- Audio (Web Audio API) ---------- */
     const CyberAudio = {
       ctx: null,
       enabled: true,
@@ -1092,7 +240,6 @@
       }
     };
 
-    // Audio SFX Toggle
     const sfxBtn = document.getElementById('sfx-toggle');
     const sfxStatus = document.getElementById('sfx-status');
     const sfxIcon = document.getElementById('sfx-icon');
@@ -1102,20 +249,15 @@
         if (CyberAudio.enabled) {
           sfxStatus.textContent = 'SFX: ON';
           sfxIcon.textContent = '🔊';
-          sfxBtn.style.borderColor = 'var(--cyan-neon)';
           CyberAudio.playTone(880, 'sine', 0.1);
         } else {
           sfxStatus.textContent = 'SFX: OFF';
           sfxIcon.textContent = '🔇';
-          sfxBtn.style.borderColor = 'rgba(255, 255, 255, 0.2)';
         }
       });
     }
 
-    /* ==========================================================================
-       TELEMETRY CLOCK & BACKGROUND CANVAS
-       ========================================================================== */
-    // Real-time HUD Clock
+    /* ---------- Clock ---------- */
     function updateClock() {
       const clockEl = document.getElementById('hud-clock');
       if (clockEl) {
@@ -1130,84 +272,13 @@
     }
     requestAnimationFrame(updateClock);
 
-    // Interactive Particle & Constellation Background
-    (function initBackgroundCanvas() {
-      const canvas = document.getElementById('cyber-canvas');
-      if (!canvas) return;
-      const ctx = canvas.getContext('2d');
-      let w = (canvas.width = window.innerWidth);
-      let h = (canvas.height = window.innerHeight);
-
-      window.addEventListener('resize', () => {
-        w = canvas.width = window.innerWidth;
-        h = canvas.height = window.innerHeight;
-      });
-
-      const nodes = [];
-      const nodeCount = Math.min(50, Math.floor(window.innerWidth / 28));
-      for (let i = 0; i < nodeCount; i++) {
-        nodes.push({
-          x: Math.random() * w,
-          y: Math.random() * h,
-          vx: (Math.random() - 0.5) * 0.4,
-          vy: (Math.random() - 0.5) * 0.4,
-          radius: Math.random() * 1.6 + 0.8,
-          color: Math.random() > 0.4 ? 'rgba(0, 240, 255, ' : 'rgba(168, 85, 247, '
-        });
-      }
-
-      function draw() {
-        ctx.clearRect(0, 0, w, h);
-
-        // Draw connections
-        for (let i = 0; i < nodes.length; i++) {
-          for (let j = i + 1; j < nodes.length; j++) {
-            const dx = nodes[i].x - nodes[j].x;
-            const dy = nodes[i].y - nodes[j].y;
-            const dist = Math.sqrt(dx * dx + dy * dy);
-            if (dist < 120) {
-              const alpha = (1 - dist / 120) * 0.18;
-              ctx.strokeStyle = `rgba(0, 240, 255, ${alpha})`;
-              ctx.lineWidth = 0.7;
-              ctx.beginPath();
-              ctx.moveTo(nodes[i].x, nodes[i].y);
-              ctx.lineTo(nodes[j].x, nodes[j].y);
-              ctx.stroke();
-            }
-          }
-        }
-
-        // Draw and update nodes
-        for (let i = 0; i < nodes.length; i++) {
-          const n = nodes[i];
-          n.x += n.vx;
-          n.y += n.vy;
-          if (n.x < 0) n.x = w;
-          if (n.x > w) n.x = 0;
-          if (n.y < 0) n.y = h;
-          if (n.y > h) n.y = 0;
-
-          ctx.fillStyle = n.color + '0.7)';
-          ctx.beginPath();
-          ctx.arc(n.x, n.y, n.radius, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        requestAnimationFrame(draw);
-      }
-      draw();
-    })();
-
-    /* ==========================================================================
-       ORIGINAL LOGIC & FUNCTIONALITY (PRESERVED & ENHANCED)
-       ========================================================================== */
+    /* ---------- App logic (unchanged) ---------- */
     const status = document.getElementById('status');
     const list = document.getElementById('messages');
     const statusWrap = document.getElementById('status-wrap');
     const emptyState = document.getElementById('empty-state');
     const packetCounter = document.getElementById('packet-counter');
 
-    // Status State Observer: automatically updates HUD indicators when status text changes
     const statusObserver = new MutationObserver(() => {
       const txt = (status.textContent || '').trim().toLowerCase();
       if (txt.includes('connected') || txt.includes('saved')) {
@@ -1221,71 +292,39 @@
     });
     statusObserver.observe(status, { childList: true, characterData: true, subtree: true });
 
-    // Avatar color hashing helper
     function getUserColor(name) {
-      const colors = [
-        'linear-gradient(135deg, #00f0ff, #3b82f6)',
-        'linear-gradient(135deg, #a855f7, #ec4899)',
-        'linear-gradient(135deg, #00ff9d, #06b6d4)',
-        'linear-gradient(135deg, #ffb703, #fb8500)',
-        'linear-gradient(135deg, #ff007f, #9d4edd)'
-      ];
       let hash = 0;
       for (let i = 0; i < (name || '').length; i++) {
         hash = name.charCodeAt(i) + ((hash << 5) - hash);
       }
-      return colors[Math.abs(hash) % colors.length];
+      return `hsl(${Math.abs(hash) % 360} 55% 46%)`;
     }
 
-    // Render message items into list
     function renderMessageItems(data) {
       list.replaceChildren();
       if (Array.isArray(data) && data.length > 0) {
         if (emptyState) emptyState.style.display = 'none';
-        if (packetCounter) packetCounter.textContent = `${data.length} PACKETS`;
+        if (packetCounter) packetCounter.textContent = `${data.length} message${data.length === 1 ? '' : 's'}`;
 
-        data.forEach(m => {
+        data.forEach((m, idx) => {
           const li = document.createElement('li');
-          
-          // Build rich futuristic card while preserving exact textContent:
-          // li.textContent will strictly evaluate to m.user + ': ' + m.text
-          const userBox = document.createElement('div');
-          userBox.className = 'msg-header-row';
+          // Initials/colour are CSS-only, so li.textContent === m.user + ': ' + m.text
+          li.dataset.initials = String(m.user || 'U').slice(0, 2).toUpperCase();
+          li.style.setProperty('--avatar', getUserColor(m.user));
+          li.style.setProperty('--i', Math.min(idx, 12));
 
-          const userBadge = document.createElement('div');
-          userBadge.className = 'msg-user-badge';
-
-          const avatar = document.createElement('div');
-          avatar.className = 'msg-avatar-icon';
-          avatar.style.background = getUserColor(m.user);
-          avatar.textContent = (m.user || 'U').slice(0, 2).toUpperCase();
-
-          const userName = document.createElement('span');
-          userName.textContent = m.user;
-
-          userBadge.appendChild(avatar);
-          userBadge.appendChild(userName);
-
-          const metaTag = document.createElement('span');
-          metaTag.className = 'msg-meta-tag';
-          metaTag.innerHTML = `<span style="color: var(--cyan-neon);">●</span> SEC-TX`;
-
-          userBox.appendChild(userBadge);
-          userBox.appendChild(metaTag);
-
-          // Separator element with text ': ' (hidden visually but kept for textContent fidelity)
+          const userEl = document.createElement('strong');
+          userEl.textContent = m.user;
           const sep = document.createElement('span');
-          sep.className = 'msg-text-sep';
+          sep.className = 'sep';
           sep.textContent = ': ';
+          const textEl = document.createElement('span');
+          textEl.className = 'msg-text';
+          textEl.textContent = m.text;
 
-          const textBody = document.createElement('div');
-          textBody.className = 'msg-text-content';
-          textBody.textContent = m.text;
-
-          li.appendChild(userBox);
+          li.appendChild(userEl);
           li.appendChild(sep);
-          li.appendChild(textBody);
-
+          li.appendChild(textEl);
           list.appendChild(li);
         });
 
@@ -1293,11 +332,10 @@
         CyberAudio.playReceive();
       } else {
         if (emptyState) emptyState.style.display = 'flex';
-        if (packetCounter) packetCounter.textContent = `0 PACKETS`;
+        if (packetCounter) packetCounter.textContent = `0 messages`;
       }
     }
 
-    // Sync button trigger
     const refreshBtn = document.getElementById('btn-refresh');
     if (refreshBtn) {
       refreshBtn.addEventListener('click', () => {
@@ -1306,7 +344,6 @@
       });
     }
 
-    // Demo Data Preview button (for local visual testing when backend is offline)
     const demoBtn = document.getElementById('btn-demo');
     if (demoBtn) {
       demoBtn.addEventListener('click', () => {
@@ -1333,7 +370,7 @@
           emptyState.style.display = 'flex';
         }
         if (list.children.length === 0 && packetCounter) {
-          packetCounter.textContent = `OFFLINE`;
+          packetCounter.textContent = `Offline`;
         }
       }
     }
