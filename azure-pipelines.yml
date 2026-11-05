@@ -70,14 +70,14 @@ steps:
   inputs:
     pollingTimeoutSec: '300'
 
-# Deploy ChatApp frontend to Azure Static Web Apps
-- task: AzureStaticWebApp@0
-  displayName: 'Deploy ChatApp Frontend'
-  inputs:
-    app_location: 'frontend'
-    api_location: ''
-    output_location: ''
-    azure_static_web_apps_api_token: '$(AZURE_STATIC_WEB_APPS_API_TOKEN)'
+# # Deploy ChatApp frontend to Azure Static Web Apps
+# - task: AzureStaticWebApp@0
+#   displayName: 'Deploy ChatApp Frontend'
+#   inputs:
+#     app_location: 'frontend'
+#     api_location: ''
+#     output_location: ''
+#     azure_static_web_apps_api_token: '$(AZURE_STATIC_WEB_APPS_API_TOKEN)'
 
 # Step 6: Publish code coverage
 - task: PublishCodeCoverageResults@2
@@ -216,6 +216,24 @@ steps:
 
         exit 1
       fi
+
+# Deploy API to Azure App Service
+- task: ArchiveFiles@2
+  displayName: 'Package API for Azure App Service'
+  inputs:
+    rootFolderOrFile: '$(Pipeline.Workspace)/ChatApp-API'
+    includeRootFolder: false
+    archiveType: zip
+    archiveFile: '$(Pipeline.Workspace)/ChatApp-API.zip'
+    replaceExistingArchive: true
+
+- task: AzureWebApp@1
+  displayName: 'Deploy Backend to Azure App Service'
+  inputs:
+    azureSubscription: 'Azure-ChatApp-Learning'
+    appType: 'webAppLinux'
+    appName: 'chatapp-backend-learning'
+    package: '$(Pipeline.Workspace)/ChatApp-API.zip'
 
 # Step 9: Publish downloadable pipeline artifact
 - task: PublishPipelineArtifact@1
