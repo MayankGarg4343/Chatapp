@@ -235,6 +235,26 @@ steps:
     appName: 'chatapp-backend-learning'
     package: '$(Pipeline.Workspace)/ChatApp-API.zip'
 
+# Package frontend
+- task: ArchiveFiles@2
+  displayName: 'Package ChatApp Frontend'
+  inputs:
+    rootFolderOrFile: '$(Build.SourcesDirectory)/frontend'
+    includeRootFolder: false
+    archiveType: zip
+    archiveFile: '$(Pipeline.Workspace)/ChatApp-Frontend.zip'
+    replaceExistingArchive: true
+
+# Deploy frontend to Azure App Service
+- task: AzureWebApp@1
+  displayName: 'Deploy Frontend to Azure App Service'
+  inputs:
+    azureSubscription: 'Azure-ChatApp-Learning'
+    appType: 'webAppLinux'
+    appName: 'chatapp-frontend-learning'
+    package: '$(Pipeline.Workspace)/ChatApp-Frontend.zip'
+    appSettings: '-SCM_DO_BUILD_DURING_DEPLOYMENT true'
+
 # Step 9: Publish downloadable pipeline artifact
 - task: PublishPipelineArtifact@1
   displayName: 'Publish test and coverage files'
