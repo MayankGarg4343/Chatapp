@@ -3,7 +3,21 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
 
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("ChatAppFrontend", policy =>
+    {
+        policy
+            .WithOrigins(
+                "https://chatapp-frontend-learning-gbdncca9fmf8hzg3.eastasia-01.azurewebsites.net")
+            .AllowAnyHeader()
+            .AllowAnyMethod();
+    });
+});
+
 var app = builder.Build();
+
+app.UseCors("ChatAppFrontend");
 
 if (app.Environment.IsDevelopment())
 {
