@@ -201,6 +201,8 @@
 
   <script>
     /* ---------- Audio (Web Audio API) ---------- */
+    const API_BASE_URL =
+  'https://chatapp-backend-learning-hdhcd7grbvd4gkhj.eastasia-01.azurewebsites.net';
     const CyberAudio = {
       ctx: null,
       enabled: true,
@@ -359,7 +361,7 @@
 
     async function loadMessages() {
       try {
-        const r = await fetch('/api/messages');
+        const r = await fetch(`${API_BASE_URL}/api/messages`);
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const data = await r.json();
         renderMessageItems(data);
@@ -379,7 +381,7 @@
       e.preventDefault();
       CyberAudio.playTransmit();
       try {
-        const r = await fetch('/api/messages', {
+        const r = await fetch(`${API_BASE_URL}/api/messages`, {
           method: 'POST',
           headers: {'Content-Type': 'application/json'},
           body: JSON.stringify({
