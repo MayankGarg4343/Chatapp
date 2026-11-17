@@ -57,17 +57,17 @@ pipeline {
         }
 
         
+
 stage('Validate Frontend Nginx') {
     steps {
         sh '''
             docker run --rm \
-              --entrypoint sh \
-              "$FRONTEND_IMAGE" \
-              -c 'sed "s/chatapp-api/127.0.0.1/g" /etc/nginx/conf.d/default.conf > /tmp/default.conf && nginx -t -c /etc/nginx/nginx.conf'
+              --add-host chatapp-api:127.0.0.1 \
+              --entrypoint nginx \
+              "$FRONTEND_IMAGE" -t
         '''
     }
 }
-
     }
 
     post {
