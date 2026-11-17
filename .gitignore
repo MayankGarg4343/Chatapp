@@ -1,15 +1,14 @@
-@'
 # .NET build output
 **/bin/
 **/obj/
 **/publish/
 
-# Deployment archives and packages
+# Deployment archives
 *.tar.gz
 *.zip
 *.7z
 
-# Local configuration and secrets
+# Secrets and local configuration
 .env
 .env.*
 !.env.example
@@ -33,4 +32,3 @@ crash.log
 
 # Logs
 *.log
-'@ | Set-Content -Encoding utf8 C:\ChatApp\.gitignore
