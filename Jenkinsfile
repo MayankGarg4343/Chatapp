@@ -34,10 +34,10 @@ pipeline {
             steps {
                 sh '''
                     docker run --rm \
-                      -v "$WORKSPACE:/src" \
-                      -w /src \
-                      mcr.microsoft.com/dotnet/sdk:10.0 \
-                      dotnet test ChatApp.Api
+                    -v "$WORKSPACE:/src" \
+                    -w /src \
+                    mcr.microsoft.com/dotnet/sdk:10.0 \
+                    dotnet test ChatApp.slnx
                 '''
             }
         }
