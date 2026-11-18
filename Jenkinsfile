@@ -157,49 +157,32 @@ pipeline {
                         usernameVariable: 'SSH_USER'
                     )
                 ]) {
-                    sh '''
-                        set -e
+                    
+sh(
+    script: '''#!/bin/bash
+set -e
 
-                        ssh -i "$SSH_KEY" \
-                          -o BatchMode=yes \
-                          -o StrictHostKeyChecking=yes \
-                          "$SSH_USER@$DEPLOY_HOST" \
-                          "REGISTRY='$REGISTRY' IMAGE_TAG='$IMAGE_TAG' AZURE_SUBSCRIPTION_ID='$AZURE_SUBSCRIPTION_ID' ACR_NAME='$ACR_NAME' RESOURCE_GROUP='$RESOURCE_GROUP' bash -s" <<'REMOTE'
+ssh -i "$SSH_KEY" \\
+  -o BatchMode=yes \\
+  -o StrictHostKeyChecking=yes \\
+  "$SSH_USER@$DEPLOY_HOST" \\
+  "REGISTRY='$REGISTRY' IMAGE_TAG='$IMAGE_TAG' AZURE_SUBSCRIPTION_ID='$AZURE_SUBSCRIPTION_ID' ACR_NAME='$ACR_NAME' RESOURCE_GROUP='$RESOURCE_GROUP' bash -s" <<'REMOTE'
+set -euo pipefail
 
-                        set -euo pipefail
+az login --identity --allow-no-subscriptions
+az account set --subscription "$AZURE_SUBSCRIPTION_ID"
+az acr login --name "$ACR_NAME" --resource-group "$RESOURCE_GROUP"
 
-                        echo "Logging in to Azure using VM managed identity..."
+cd /opt/chatapp
+export REGISTRY IMAGE_TAG
 
-                        az login --identity --allow-no-subscriptions
+docker compose -f compose.yaml pull
+docker compose -f compose.yaml up -d --remove-orphans
+docker compose -f compose.yaml ps
+REMOTE
+'''
+)
 
-                        az account set \
-                          --subscription "$AZURE_SUBSCRIPTION_ID"
-
-                        echo "Logging in to Azure Container Registry..."
-
-                        az acr login \
-                          --name "$ACR_NAME" \
-                          --resource-group "$RESOURCE_GROUP"
-
-                        cd /opt/chatapp
-
-                        export REGISTRY
-                        export IMAGE_TAG
-
-                        echo "Pulling ChatApp images..."
-
-                        docker compose -f compose.yaml pull
-
-                        echo "Starting ChatApp services..."
-
-                        docker compose -f compose.yaml up -d --remove-orphans
-
-                        echo "Deployment command completed."
-
-                        docker compose -f compose.yaml ps
-
-                        REMOTE
-                    '''
                 }
             }
         }
